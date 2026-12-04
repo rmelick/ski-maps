@@ -1,0 +1,53 @@
+#################################
+Default Settings File
+
+This file should have already copied onto your microcontroller and named settings.toml.
+If you need to re-flash your controller from scratch, you will need to copy this again.
+#################################
+
+
+#################################
+# WIFI Settings
+#################################
+WIFI_SSID=
+WIFI_PASSWORD=
+
+
+#################################
+When the map should light up
+#################################
+TURN_ON_TIME=08:00
+TURN_OFF_TIME=21:00
+
+# The timezone must be in the IANA timezone database
+TIMEZONE=America/New_York
+
+#################################
+Preferences for important trails
+#################################
+# TRAILS_TO_HIGHLIGHT supports a comma separated list
+# e.x. TRAILS_TO_HIGHLIGHT=Ledgewood Trail,Lower Sapphire
+TRAILS_TO_HIGHLIGHT=Ledgewood Trail
+
+#################################
+Color, brightness, and animation preferences
+#################################
+# BRIGHTNESS must be a value between 0 (always off) and 1.0 (maximum brightness)
+BRIGHTNESS=0.5
+
+#################################
+Hardware details about your board
+#################################
+# The board revision number can be found on the back of the board, everything after the "v"
+# find the correct json file within the board_definitions folder that matches your mountain and revision
+BOARD_DEFINITION_FILE=board_definitions/okemo/2.0.json
+
+
+
+#################################
+Credentials to access the API and fetch the current status of the mountain.
+Please reach out over email to get these values.
+#################################
+API_CLIENT_ID=
+API_CLIENT_SECRET=
+
