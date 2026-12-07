@@ -9,6 +9,7 @@ import adafruit_datetime
 import adafruit_logging
 import adafruit_requests
 import board
+import busio
 import neopixel
 import random
 import rtc
@@ -19,9 +20,13 @@ from adafruit_led_animation.animation.SparklePulse import SparklePulse
 from adafruit_led_animation.group import AnimationGroup
 from adafruit_requests import OutOfRetries
 from circuitpython_parse import urlencode
+from uart_handler import UartHandler
+
 
 logger = adafruit_logging.getLogger('code.py')
 logger.setLevel(adafruit_logging.INFO)
+console_handler = adafruit_logging.StreamHandler()
+logger.addHandler(console_handler)
 
 
 SECONDS_BETWEEN_API_CALLS = 60
@@ -110,6 +115,17 @@ class TrailMap:
         board_definition_file = os.getenv("BOARD_DEFINITION_FILE")
         
         self._board = load_board_definition(board_definition_file)
+
+        # set up the UART logger for debug purposes
+        if "uart" in self._board:
+            uart_config = self._board["uart"]
+            tx_pin = getattr(board, uart_config["tx_pin"])
+            rx_pin = getattr(board, uart_config["rx_pin"])
+            baudrate = uart_config["baudrate"]
+            logger.info(f"Adding UART logger on pin {tx_pin}, baud={baudrate}")
+            uart = busio.UART(tx_pin, rx_pin, baudrate=baudrate)
+            logger.addHandler(UartHandler(uart))
+
         self._map_name = self._board["api_info"]["map_name"]
         mountain_id = self._board["api_info"]["mountain_id"]
         self._status_url = f"{MOUNTAIN_STATUS_URL}/{mountain_id}/maps"
@@ -135,27 +151,36 @@ class TrailMap:
         # we only want to animate the first time we startup or shutdown
         should_play_startup_animation = False
         should_play_shutdown_animation = True
+        loop_count = 0
+        logging_frequency = 1
         while True:
             # every hour, we call the time API again, to check for daylight savings updates
             self.set_time_if_needed()
             if self.in_display_hours():
                 if should_play_startup_animation:
+                    logger.info("First time in display hours today, playing startup animation.")
                     should_play_startup_animation = False
                     self.play_startup_animation()
 
+                if loop_count % logging_frequency == 0:
+                    logger.info(f"Fetching mountain status on loop iteration {loop_count}")
                 current_status = self.get_mountain_status()
                 self.display_status(current_status)
                 
                 should_play_shutdown_animation = True
             else:
                 if should_play_shutdown_animation:
+                    logger.info("First time outside display hours today, playing shutdown animation")
                     should_play_shutdown_animation = False
                     self.play_shutdown_animation()
-                
+
+                if loop_count % logging_frequency == 0:
+                    logger.info(f"Keeping LEDs dark on loop iteration {loop_count}")
                 self.display_dark()
 
                 should_play_startup_animation = True
             time.sleep(SECONDS_BETWEEN_API_CALLS)
+            loop_count += 1
     
 
     def connect_to_wifi(self):
@@ -335,4 +360,8 @@ def shuffle(the_list):
         the_list[i] = the_list[j]
         the_list[j] = original_i
 
-TrailMap().run()
+try:
+    TrailMap().run()
+except:
+    logger.exception(f"Uknown error running trailmap, exiting and rebooting")
+    supervisor.reload()

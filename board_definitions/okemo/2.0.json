@@ -3,6 +3,11 @@
     "map_name": "Okemo",
     "mountain_id": 13
 },
+"uart": {
+    "tx_pin": "D6",
+    "rx_pin": "D5",
+    "baudrate": 9600
+},
 "led_strands": {
     "D7": [
         {"name": "South Ridge Quad A", "type": "LIFT"},
