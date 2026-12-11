@@ -115,3 +115,10 @@ The recommended way is to use the Installer Wizard, and choose the "Full Install
 1. Clear  `WIFI_SSID` and `WIFI_PASSWORD`.
 1. The board should now be ready to give to an end user!
 
+## How to listen to the serial port
+1. The serial port settings can be found in the board definition, in "uart".
+1. Connect your USB<>Serial adapter to your laptop, and to the correct pins on the ESP32.
+1. You can use a terminal program like [tio](https://github.com/tio/tio)
+```
+tio --timestamp --timestamp-format iso8601 --log /dev/ttyUSB0
+```

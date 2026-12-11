@@ -104,6 +104,7 @@ class TrailMap:
         self._turn_off_time = adafruit_datetime.time.fromisoformat(os.getenv("TURN_OFF_TIME"))
         self._timezone = os.getenv("TIMEZONE")
         self._rtc = rtc.RTC()
+        self._last_time_update = None
 
         # get info for status API
         self._api_client_id = os.getenv("API_CLIENT_ID")
@@ -146,7 +147,6 @@ class TrailMap:
         if not connected:
             logger.error("Could not connect to WiFi, exiting and rebooting")
             supervisor.reload()
-        self.set_time()
 
         # we only want to animate the first time we startup or shutdown
         should_play_startup_animation = False
@@ -202,24 +202,35 @@ class TrailMap:
         }
         encoded_params = urlencode(params)
         time_url = f"{CURRENT_TIME_BASE_URL}?{encoded_params}"
-        with self._requests.get(time_url) as response:
-            status_code = response.status_code
-            if status_code == 200:
-                try:
-                    current_time_str = response.json()["date_time"]
-                    current_datetime = datetime.fromisoformat(current_time_str)
-                    logger.info(f"Setting time to {current_datetime}")
-                    self._rtc.datetime = current_datetime.timetuple()
-                except (ValueError, OutOfRetries) as e:
-                    logger.error(f"Could not fetch current time, {status_code} response: {response.content}")
-                    logger.exception(e)
-            else:
+        for attempt in range(1, 11):
+            logger.info(f"Fetching time from {time_url}, attempt {attempt} of 10")
+            try:
+                with self._requests.get(time_url) as response:
+                    logger.info(f"Got response from {time_url}")
+                    status_code = response.status_code
+                    if status_code == 200:
+                        try:
+                            current_time_str = response.json()["date_time"]
+                            current_datetime = datetime.fromisoformat(current_time_str)
+                            logger.info(f"Setting time to {current_datetime}")
+                            self._rtc.datetime = current_datetime.timetuple()
+                            self._last_time_update = time.monotonic()
+                            return True
+                        except ValueError as e:
+                            logger.error(f"Could not fetch current time, {status_code} response: {response.content}")
+                            logger.exception(e)
+                    else:
+                        logger.error(f"Could not fetch current time, {status_code} response: {response.content}")
+            except OutOfRetries as e:
                 logger.error(f"Could not fetch current time, {status_code} response: {response.content}")
+                logger.exception(e)
+            time.sleep(5)
+        return False
             
 
     def set_time_if_needed(self):
         current_time = datetime.now()
-        if current_time.minute < 1:
+        if self._last_time_update is None or time.monotonic() - self._last_time_update >= 3600:
             logger.info(f"Current time is {current_time}, checking time API again")
             self.set_time()
         
@@ -362,6 +373,7 @@ def shuffle(the_list):
 
 try:
     TrailMap().run()
-except:
-    logger.exception(f"Uknown error running trailmap, exiting and rebooting")
+except Exception as e:
+    logger.error(f"Unknown error running trailmap ({e}), exiting and rebooting")
+    logger.exception("Unknown error")
     supervisor.reload()
