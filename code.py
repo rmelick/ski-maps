@@ -146,6 +146,7 @@ class TrailMap:
         connected = self.connect_to_wifi()
         if not connected:
             logger.error("Could not connect to WiFi, exiting and rebooting")
+            # consider microcontroller.reset() instead
             supervisor.reload()
 
         # we only want to animate the first time we startup or shutdown
@@ -376,4 +377,5 @@ try:
 except Exception as e:
     logger.error(f"Unknown error running trailmap ({e}), exiting and rebooting")
     logger.exception("Unknown error")
+    # consider microcontroller.reset() instead
     supervisor.reload()
