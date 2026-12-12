@@ -206,6 +206,7 @@ class TrailMap:
         for attempt in range(1, 11):
             logger.info(f"Fetching time from {time_url}, attempt {attempt} of 10")
             try:
+                # TODO recreate the requests session here, since we do this every hour?
                 with self._requests.get(time_url) as response:
                     logger.info(f"Got response from {time_url}")
                     status_code = response.status_code
@@ -376,6 +377,6 @@ try:
     TrailMap().run()
 except Exception as e:
     logger.error(f"Unknown error running trailmap ({e}), exiting and rebooting")
-    logger.exception("Unknown error")
+    logger.exception(e)
     # consider microcontroller.reset() instead
     supervisor.reload()
