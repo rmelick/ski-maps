@@ -224,7 +224,9 @@ class TrailMap:
                     else:
                         logger.error(f"Could not fetch current time, {status_code} response: {response.content}")
             except OutOfRetries as e:
-                logger.error(f"Could not fetch current time, {status_code} response: {response.content}")
+                logger.error(f"Connection error while fetching current time, retrying")
+            except Exception as e:
+                logger.error(f"Unknown error fetching curring time: {e}, retrying")
                 logger.exception(e)
             time.sleep(5)
         return False
@@ -338,7 +340,7 @@ class TrailMap:
         for pin, pixel_index in all_leds:
             self._pixels[pin][pixel_index] = color
             self._pixels[pin].show()
-            time.sleep(0.05)
+            time.sleep(0.03)
 
 
     def animate_snowflakes(self):
