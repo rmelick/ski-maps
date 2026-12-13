@@ -6,7 +6,7 @@
 "uart": {
     "tx_pin": "D6",
     "rx_pin": "D5",
-    "baudrate": 9600
+    "baudrate": 115200
 },
 "led_strands": {
     "D7": [
