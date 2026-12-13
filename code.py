@@ -310,7 +310,6 @@ class TrailMap:
         """
         for pin_name, pixels in self._pixels.items():
             pixels.fill(OFF)
-            logger.info(f"Turning off all pixels on {pin_name}")
             pixels.show()
 
     def in_display_hours(self):
