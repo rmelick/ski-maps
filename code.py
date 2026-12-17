@@ -112,7 +112,11 @@ class TrailMap:
         self._api_client_secret = os.getenv("API_CLIENT_SECRET")
 
         # set up the pixel strand.  auto_write is false to avoid lots of extraneous writes
-        self._trails_to_highlight = os.getenv("TRAILS_TO_HIGHLIGHT").split(",")
+        trails_to_highlight = os.getenv("TRAILS_TO_HIGHLIGHT")
+        if trails_to_highlight:
+            self._trails_to_highlight = trails_to_highlight.split(",")
+        else:
+            self._trails_to_highlight = []
         brightness = float(os.getenv("BRIGHTNESS"))
         board_definition_file = os.getenv("BOARD_DEFINITION_FILE")
         
